@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<!-- Copyright 2026. Dr Bill Kolomyjec. All rights reserved. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explore Action Painting</title>
+    <style>
+        body {
+            background: #1a1a1a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            color: #ddd;
+        }
+
+        #canvas-container {
+            position: relative;
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            overflow: hidden;
+            padding: 20px;
+            box-sizing: border-box;
+            transition: padding 0.5s ease;
+        }
+        
+        #canvas-container.full-bleed {
+            padding: 0;
+        }
+
+        canvas {
+            box-shadow: 0 0 50px rgba(0,0,0,0.9); 
+            cursor: crosshair;
+            background-color: #f4f1ea; 
+            transition: width 0.3s ease, height 0.3s ease;
+            display: block; /* Removes bottom alignment issues */
+        }
+
+        #ui-panel {
+            width: 100%;
+            background: #111;
+            border-top: 1px solid #333;
+            padding: 15px 30px;
+            box-sizing: border-box;
+            display: flex;
+            gap: 40px;
+            align-items: flex-start;
+            justify-content: center;
+            z-index: 10;
+            flex-wrap: wrap;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        
+        #ui-panel.hidden {
+            transform: translateY(100%);
+            opacity: 0;
+            pointer-events: none;
+            position: absolute; 
+            bottom: 0;
+        }
+
+        #toggle-ui-btn {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.5);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.3;
+            transition: opacity 0.3s;
+        }
+        
+        #toggle-ui-btn:hover {
+            opacity: 1;
+        }
+
+        .panel-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .panel-title {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #666;
+            margin-bottom: 5px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 2px;
+        }
+
+        .artist-grid {
+            display: grid;
+            grid-template-columns: 80px 120px 40px 100px;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .artist-label {
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        input[type=range] {
+            width: 100%;
+            cursor: pointer;
+            accent-color: #888;
+        }
+
+        .percent-label {
+            font-family: monospace;
+            font-size: 12px;
+            color: #aaa;
+            text-align: right;
+        }
+
+        select {
+            background: #222;
+            color: #ddd;
+            border: 1px solid #444;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        
+        /* Ratio Controls */
+        .ratio-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 11px;
+        }
+        .ratio-option {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        .custom-ratio-inputs {
+            display: none;
+            gap: 5px;
+            margin-top: 5px;
+        }
+        .custom-ratio-inputs.visible {
+            display: flex;
+        }
+        .ratio-input {
+            width: 50px;
+            background: #222;
+            border: 1px solid #444;
+            color: #ddd;
+            padding: 2px 5px;
+            font-size: 11px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            background: #222;
+            border: 1px solid #444;
+            color: #ddd;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        button:hover {
+            background: #333;
+            border-color: #666;
+            color: #fff;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button.primary {
+            background: #ddd;
+            color: #111;
+            font-weight: bold;
+        }
+        button.primary:hover {
+            background: #fff;
+        }
+        
+        button.accent {
+            background: #444;
+            color: #fff;
+            border-color: #666;
+        }
+        button.accent:hover {
+             background: #555;
+        }
+
+        /* --- Print Modal Styles --- */
+        #print-modal {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(10, 12, 20, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            color: #fff;
+            z-index: 1000;
+            width: 300px;
+            backdrop-filter: blur(5px);
+            font-family: monospace;
+        }
+
+        #print-modal h2 {
+            margin-top: 0;
+            font-size: 1.2rem;
+            border-bottom: 1px solid #444;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            color: #aaa;
+            margin-bottom: 5px;
+        }
+
+        .form-group input {
+            width: 100%;
+            background: #222;
+            border: 1px solid #444;
+            color: #fff;
+            padding: 8px;
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+        
+        #print-modal button {
+            width: 48%;
+            justify-content: center;
+        }
+        
+        #svg-source {
+            position: absolute;
+            width: 0; 
+            height: 0; 
+            overflow: hidden;
+            visibility: hidden;
+        }
+    </style>
+</head>
+<body onload="init();">
+
+    <div id="svg-source">
+        <svg id="source-svg" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 256 256">
+            <g id="Layer_4">
+                <path d="M116.88,105.45c-2.75.92-9.79,29.32-9.79,29.32,0,0-.46,4.12,3.97,4.89s16.91-.17,16.91-.17c0,0,12.69.93,17.12.17,4.43-.76,3.97-4.89,3.97-4.89,0,0-7.09-28.4-9.83-29.32l-.03-.52c4.58-1.53,15.52-43.75,15.52-43.75,0,0,.76-6.87-6.62-8.14s-20.21-.05-20.21-.05c0,0-12.47-1.22-19.85.05s-6.62,8.14-6.62,8.14c0,0,10.94,41.22,15.52,42.75l-.07,1.51Z"/>
+                <path d="M93.11,82.37c-3.92,16.27-5.04,28.95-2.52,29.56s7.75-11.09,11.67-27.36,5.04-29.95,2.52-30.56-7.75,12.09-11.67,28.36Z"/>
+                <path d="M154.59,84.22c4.73,16.05,10.58,27.47,13.08,26.74s.68-13.34-4.05-29.4c-4.73-16.05-10.58-28.47-13.08-27.74s-.68,14.34,4.05,30.4Z"/>
+                <path d="M97.23,130.28c1.65,11.51,1.67,21.03.04,21.26s-4.28-8.91-5.93-20.42c-1.65-11.51-1.67-22.03-.04-22.26s4.28,9.91,5.93,21.42Z"/>
+                <path d="M168.25,130.06c-1,11.59-3.14,20.86-4.77,20.72s-2.15-9.65-1.15-21.23,3.14-21.86,4.77-21.72,2.15,10.65,1.15,22.23Z"/>
+                <path d="M121.85,156.88c-2.5,14.22-8.52,25.81-13.45,25.8s-6.9-11.57-4.41-25.83,8.52-25.81,13.45-25.8,6.9,11.57,4.41,25.83Z"/>
+                <path d="M151.23,154.75c2.68,14.22,1.11,27.15-3.51,28.88s-10.54-8.4-13.22-22.63c-2.68-14.22-1.11-27.15,3.51-28.88s10.54,8.4,13.22,22.63Z"/>
+                <ellipse cx="107.41" cy="204.98" rx="5.72" ry="29.83"/>
+                <ellipse cx="145.64" cy="204.65" rx="5.72" ry="29.83"/>
+                <g>
+                    <path d="M122.82,67.82c1.43,1.43,2.32,3.42,2.32,5.6s-.89,4.17-2.32,5.6-3.42,2.32-5.6,2.32-4.17-.89-5.6-2.32-3.42-2.32-5.6.89-4.17,2.32-5.6"/>
+                    <path d="M144.39,67.6c1.43,1.43,2.32,3.42,2.32,5.6s-.89,4.17-2.32,5.6-3.42,2.32-5.6,2.32-4.17-.89-5.6-2.32-2.32-3.42-2.32-5.6.89-4.17,2.32-5.6"/>
+                </g>
+                <polygon points="124.07 135.4 127.81 143.76 131.11 135.4 124.07 135.4"/>
+                <ellipse cx="129.13" cy="109.34" rx=".88" ry="1.43"/>
+                <path d="M140.9,30.49c0,2.01-1.68,3.92-2.33,5.67s-.28,3.31-1.44,4.63-2.56,3.48-4.1,4.22-3.24,1.14-5.02,1.14-3.48-.41-5.02-1.14-2.93-2.9-4.1-4.22-.79-2.89-1.44-4.63-2.33-3.66-2.33-5.67.36-3.92,1.01-5.67,1.6-3.31,2.76-4.63,2.56-2.38,4.1-3.12,3.24-1.14,5.02-1.14,3.48.41,5.02,1.14,2.93,1.8,4.1,3.12,2.11,2.89,2.76,4.63,1.01,3.66,1.01,5.67Z"/>
+                <g>
+                    <ellipse cx="122.12" cy="30.93" rx="1.7" ry="1.33"/>
+                    <ellipse cx="133.41" cy="30.92" rx="1.7" ry="1.33"/>
+                </g>
+                <line x1="124.97" y1="40.09" x2="131.03" y2="40.09"/>
+            </g>
+        </svg>
+    </div>
+
+    <div id="print-modal">
+        <h2>Save Settings</h2>
+        <div class="form-group">
+            <label for="inp-filename">Filename</label>
+            <input type="text" id="inp-filename" value="ActionPainting.png">
+        </div>
+        <div class="form-group">
+            <label for="inp-width">Width (px)</label>
+            <input type="number" id="inp-width">
+        </div>
+        <div class="form-group">
+            <label for="inp-height">Height (px)</label>
+            <input type="number" id="inp-height">
+        </div>
+        <div class="button-group" style="justify-content: space-between;">
+            <button id="btn-cancel">Cancel</button>
+            <button id="btn-print" class="primary">Save</button>
+        </div>
+    </div>
+
+    <div id="canvas-container">
+        <canvas id="tess" width="1600" height="900"></canvas>
+    </div>
+    
+    <button id="toggle-ui-btn" onclick="toggleUI()">Toggle UI</button>
+
+    <div id="ui-panel">
+        
+        <div class="panel-section">
+            <div class="panel-title">Canvas Controls</div>
+            <div class="button-group">
+                <button class="primary" onclick="resetPainting()">New Canvas</button>
+                <button onclick="openSaveModal()">📷 Save</button>
+                <button class="accent" onclick="randomizeSettings()">🎲 Mix</button>
+            </div>
+            <div class="button-group">
+                <button onclick="togglePause()" id="btn-pause">Pause</button>
+                <button onclick="decreaseDelay()">Speed +</button>
+                <button onclick="increaseDelay()">Speed -</button>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-title">Canvas Ratio</div>
+            <div class="ratio-controls">
+                <label class="ratio-option">
+                    <input type="radio" name="aspect" value="16:9" checked onchange="setAspectRatio('16:9')">
+                    16:9 (Default)
+                </label>
+                <label class="ratio-option">
+                    <input type="radio" name="aspect" value="1:1" onchange="setAspectRatio('1:1')">
+                    1:1 (Square)
+                </label>
+                <label class="ratio-option">
+                    <input type="radio" name="aspect" value="custom" onchange="setAspectRatio('custom')">
+                    Custom
+                </label>
+            </div>
+            <div id="custom-ratio-inputs" class="custom-ratio-inputs">
+                <input type="number" id="custom-w" class="ratio-input" placeholder="W" value="16" min="1">
+                <span style="color:#666">:</span>
+                <input type="number" id="custom-h" class="ratio-input" placeholder="H" value="9" min="1">
+                <button onclick="applyCustomRatio()" style="padding: 2px 5px; font-size:10px;">Set</button>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-title">Artist Composition & Palettes</div>
+            <div class="artist-grid">
+                
+                <div class="artist-label">Pollock</div>
+                <input type="range" id="slider-pollock" min="0" max="100" value="20" oninput="updateWeights('POLLOCK', this.value)">
+                <div class="percent-label" id="val-pollock">20%</div>
+                <select id="pal-pollock" onchange="updatePalette('POLLOCK', this.value)">
+                    <option value="Classic">Classic</option>
+                    <option value="BluePoles">Blue Poles</option>
+                    <option value="Convergence">Convergence</option>
+                </select>
+
+                <div class="artist-label">Motherwell</div>
+                <input type="range" id="slider-motherwell" min="0" max="100" value="20" oninput="updateWeights('MOTHERWELL', this.value)">
+                <div class="percent-label" id="val-motherwell">20%</div>
+                <select id="pal-motherwell" onchange="updatePalette('MOTHERWELL', this.value)">
+                    <option value="Elegy">Elegy (Black/Ochre)</option>
+                    <option value="Open">Open (Blue/Tan)</option>
+                    <option value="Lyric">Lyric (Red/Black)</option>
+                </select>
+
+                <div class="artist-label">Frankenthaler</div>
+                <input type="range" id="slider-frankenthaler" min="0" max="100" value="20" oninput="updateWeights('FRANKENTHALER', this.value)">
+                <div class="percent-label" id="val-frankenthaler">20%</div>
+                <select id="pal-frankenthaler" onchange="updatePalette('FRANKENTHALER', this.value)">
+                    <option value="Classic">Mountains</option>
+                    <option value="Canyon">Canyon</option>
+                    <option value="Bay">The Bay</option>
+                </select>
+
+                <div class="artist-label">De Kooning</div>
+                <input type="range" id="slider-dekooning" min="0" max="100" value="20" oninput="updateWeights('DE_KOONING', this.value)">
+                <div class="percent-label" id="val-dekooning">20%</div>
+                <select id="pal-dekooning" onchange="updatePalette('DE_KOONING', this.value)">
+                    <option value="Classic">Woman I</option>
+                    <option value="Interchange">Interchange</option>
+                    <option value="PoliceGazette">Police Gazette</option>
+                </select>
+                
+                <div class="artist-label">Kline</div>
+                <input type="range" id="slider-kline" min="0" max="100" value="20" oninput="updateWeights('KLINE', this.value)">
+                <div class="percent-label" id="val-kline">20%</div>
+                <select id="pal-kline" onchange="updatePalette('KLINE', this.value)">
+                    <option value="Chief">Chief</option>
+                    <option value="Mahoning">Mahoning</option>
+                    <option value="Accent">Accent Grave</option>
+                </select>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Generative Action Painting - "Studio Edition v19"
+        // New features:
+        // 1. Kline Update: "Painting Back" into the black (Negative Space Injection)
+        // 2. Dirty White Brush Logic
+        
+        /* ****************************** Configuration & State ****************************** */
+
+        var delay = 15; 
+        var isRunning = true;
+        var canvas, ctx;
+        var initialized = false;
+        var targetAspectRatio = 16/9; // Default ratio
+
+        const bristlesPerBrush = 40; 
+        var brushes = [];
+        var FIGURE_PATHS = [];
+
+        var weights = {
+            POLLOCK: 0.20,
+            MOTHERWELL: 0.20,
+            FRANKENTHALER: 0.20,
+            DE_KOONING: 0.20,
+            KLINE: 0.20
+        };
+
+        const STYLES = {
+            POLLOCK: {
+                name: "Pollock",
+                gestures: ["drip", "drip", "fling"],
+                currentPalette: "Classic",
+                palettes: {
+                    Classic: [ { h: 0, s: 0, l: 5 }, { h: 0, s: 0, l: 95 }, { h: 30, s: 20, l: 70 }, { h: 35, s: 10, l: 30 }, { h: 40, s: 40, l: 10 } ],
+                    BluePoles: [ { h: 210, s: 60, l: 30 }, { h: 15, s: 80, l: 50 }, { h: 45, s: 90, l: 50 }, { h: 0, s: 0, l: 10 }, { h: 0, s: 0, l: 90 } ],
+                    Convergence: [ { h: 0, s: 80, l: 50 }, { h: 60, s: 90, l: 50 }, { h: 240, s: 70, l: 50 }, { h: 0, s: 0, l: 95 }, { h: 0, s: 0, l: 5 } ]
+                }
+            },
+            MOTHERWELL: {
+                name: "Motherwell",
+                gestures: ["tower", "tower", "oval"], 
+                currentPalette: "Elegy",
+                palettes: {
+                    Elegy: [ { h: 0, s: 0, l: 5 }, { h: 0, s: 0, l: 5 }, { h: 0, s: 0, l: 95 }, { h: 40, s: 80, l: 60 }, { h: 0, s: 0, l: 10 } ],
+                    Open: [ { h: 210, s: 60, l: 40 }, { h: 35, s: 40, l: 80 }, { h: 200, s: 20, l: 30 }, { h: 0, s: 0, l: 90 } ],
+                    Lyric: [ { h: 0, s: 80, l: 50 }, { h: 0, s: 0, l: 5 }, { h: 0, s: 0, l: 95 }, { h: 0, s: 0, l: 15 } ]
+                }
+            },
+            FRANKENTHALER: {
+                name: "Frankenthaler",
+                gestures: ["soak", "soak", "drip"], 
+                currentPalette: "Classic",
+                palettes: {
+                    Classic: [ { h: 215, s: 70, l: 35 }, { h: 320, s: 60, l: 70 }, { h: 160, s: 40, l: 50 }, { h: 0, s: 0, l: 95 } ],
+                    Canyon: [ { h: 10, s: 80, l: 50 }, { h: 30, s: 90, l: 60 }, { h: 350, s: 70, l: 40 }, { h: 45, s: 80, l: 80 } ],
+                    Bay: [ { h: 220, s: 80, l: 40 }, { h: 240, s: 60, l: 30 }, { h: 150, s: 30, l: 60 }, { h: 60, s: 20, l: 80 } ]
+                }
+            },
+            DE_KOONING: {
+                name: "De Kooning",
+                gestures: ["figurative"], 
+                currentPalette: "Classic",
+                palettes: {
+                    // Fleshier palette
+                    Classic: [ { h: 20, s: 60, l: 80 }, { h: 35, s: 50, l: 85 }, { h: 10, s: 70, l: 75 }, { h: 355, s: 80, l: 40 }, { h: 50, s: 80, l: 60 }, { h: 0, s: 0, l: 10 } ],
+                    Interchange: [ { h: 50, s: 90, l: 60 }, { h: 15, s: 60, l: 70 }, { h: 190, s: 50, l: 80 }, { h: 0, s: 0, l: 20 } ],
+                    PoliceGazette: [ { h: 120, s: 40, l: 60 }, { h: 10, s: 80, l: 60 }, { h: 40, s: 90, l: 70 }, { h: 0, s: 0, l: 15 } ]
+                }
+            },
+            KLINE: {
+                name: "Kline",
+                gestures: ["structural"], 
+                currentPalette: "Chief",
+                palettes: {
+                    Chief: [ { h: 0, s: 0, l: 5 }, { h: 0, s: 0, l: 0 }, { h: 0, s: 0, l: 15 } ], 
+                    Mahoning: [ { h: 0, s: 0, l: 10 }, { h: 0, s: 0, l: 5 }, { h: 0, s: 0, l: 90 } ],
+                    Accent: [ { h: 0, s: 0, l: 5 }, { h: 0, s: 0, l: 10 }, { h: 200, s: 20, l: 30 } ] 
+                }
+            }
+        };
+
+        /* ****************************** UI Logic ****************************** */
+
+        function setAspectRatio(val) {
+            const customInput = document.getElementById('custom-ratio-inputs');
+            if (val === 'custom') {
+                customInput.classList.add('visible');
+            } else {
+                customInput.classList.remove('visible');
+                if(val === '16:9') targetAspectRatio = 16/9;
+                if(val === '1:1') targetAspectRatio = 1.0;
+                resizeCanvas();
+                resetPainting();
+            }
+        }
+
+        function applyCustomRatio() {
+            const w = parseFloat(document.getElementById('custom-w').value) || 16;
+            const h = parseFloat(document.getElementById('custom-h').value) || 9;
+            targetAspectRatio = w / h;
+            resizeCanvas();
+            resetPainting();
+        }
+
+        function toggleUI() {
+            const panel = document.getElementById('ui-panel');
+            const container = document.getElementById('canvas-container');
+            if (panel) {
+                panel.classList.toggle('hidden');
+            }
+            if (container) {
+                container.classList.toggle('full-bleed');
+            }
+            // Delay resize to allow CSS transition to start/finish
+            setTimeout(resizeCanvas, 50);
+            setTimeout(resizeCanvas, 350);
+        }
+
+        function randomizeSettings() {
+            const keys = Object.keys(weights);
+            
+            // Randomize Weights
+            // Generate N random numbers, then normalize
+            let randomVals = keys.map(() => Math.random());
+            let sum = randomVals.reduce((a, b) => a + b, 0);
+            keys.forEach((k, i) => {
+                weights[k] = randomVals[i] / sum;
+                // Update slider UI
+                let elemId = `slider-${k.toLowerCase().replace('_','')}`;
+                if(document.getElementById(elemId)) {
+                    document.getElementById(elemId).value = Math.round(weights[k] * 100);
+                }
+            });
+            updatePercentLabels();
+
+            // Randomize Palettes
+            keys.forEach(k => {
+                let style = STYLES[k];
+                let paletteNames = Object.keys(style.palettes);
+                let randomPal = paletteNames[Math.floor(Math.random() * paletteNames.length)];
+                style.currentPalette = randomPal;
+                
+                // Update dropdown UI
+                let selId = `pal-${k.toLowerCase().replace('_','')}`;
+                if(document.getElementById(selId)) {
+                    document.getElementById(selId).value = randomPal;
+                }
+            });
+
+            resetPainting();
+        }
+
+        function updateWeights(changedArtist, newValue) {
+            newValue = parseInt(newValue);
+            let newWeight = newValue / 100;
+            let otherKeys = Object.keys(weights).filter(k => k !== changedArtist);
+            
+            // STRICT MODE: If slider is 100%, eliminate others
+            if (newWeight >= 0.99) { 
+                weights[changedArtist] = 1.0;
+                otherKeys.forEach(k => weights[k] = 0);
+            } else {
+                weights[changedArtist] = newWeight;
+                let totalOther = 0;
+                otherKeys.forEach(k => totalOther += weights[k]);
+                
+                if (totalOther === 0) {
+                    let equalShare = (1 - newWeight) / otherKeys.length;
+                    otherKeys.forEach(k => weights[k] = equalShare);
+                } else {
+                    otherKeys.forEach(k => {
+                        let ratio = weights[k] / totalOther;
+                        weights[k] = Math.max(0, (1 - newWeight) * ratio);
+                    });
+                }
+            }
+
+            otherKeys.forEach(k => {
+                let elemId = `slider-${k.toLowerCase().replace('_','')}`;
+                if(document.getElementById(elemId)) {
+                    document.getElementById(elemId).value = Math.round(weights[k] * 100);
+                }
+            });
+            updatePercentLabels();
+            
+            // If we are manipulating De Kooning or Kline (white space sensitivity), force reset
+            if (changedArtist === 'DE_KOONING' || changedArtist === 'KLINE') {
+                resetPainting();
+            } else {
+                initBrushes(); 
+            }
+        }
+
+        function updatePercentLabels() {
+            document.getElementById('val-pollock').innerText = Math.round(weights.POLLOCK * 100) + "%";
+            document.getElementById('val-motherwell').innerText = Math.round(weights.MOTHERWELL * 100) + "%";
+            document.getElementById('val-frankenthaler').innerText = Math.round(weights.FRANKENTHALER * 100) + "%";
+            document.getElementById('val-dekooning').innerText = Math.round(weights.DE_KOONING * 100) + "%";
+            document.getElementById('val-kline').innerText = Math.round(weights.KLINE * 100) + "%";
+        }
+
+        function updatePalette(artistKey, paletteName) {
+            STYLES[artistKey].currentPalette = paletteName;
+        }
+
+        function setupControls() {
+            const modal = document.getElementById('print-modal');
+            const btnCancel = document.getElementById('btn-cancel');
+            const btnPrint = document.getElementById('btn-print');
+            const inpWidth = document.getElementById('inp-width');
+            const inpHeight = document.getElementById('inp-height');
+            const inpFilename = document.getElementById('inp-filename');
+
+            if(btnCancel) {
+                btnCancel.addEventListener('click', () => {
+                    if(modal) modal.style.display = 'none';
+                    if(isRunning) togglePause();
+                });
+            }
+            if(btnPrint) {
+                btnPrint.addEventListener('click', () => {
+                    const w = parseInt(inpWidth.value) || canvas.width;
+                    const h = parseInt(inpHeight.value) || canvas.height;
+                    const filename = inpFilename.value || 'ActionPainting.png';
+                    saveCanvasCustomSize(w, h, filename);
+                    if(modal) modal.style.display = 'none';
+                });
+            }
+            
+            window.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 'P')) {
+                    e.preventDefault();
+                    openSaveModal();
+                }
+            });
+        }
+
+        function openSaveModal() {
+            const modal = document.getElementById('print-modal');
+            const inpWidth = document.getElementById('inp-width');
+            const inpHeight = document.getElementById('inp-height');
+            inpWidth.value = canvas.width;
+            inpHeight.value = canvas.height;
+            modal.style.display = 'block';
+            if(isRunning) togglePause();
+        }
+
+        function saveCanvasCustomSize(targetW, targetH, filename) {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = targetW;
+            tempCanvas.height = targetH;
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCtx.drawImage(canvas, 0, 0, targetW, targetH);
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = tempCanvas.toDataURL();
+            link.click();
+            tempCanvas.remove();
+        }
+
+        /* ****************************** Simulation Logic ****************************** */
+        
+        function parseSVG() {
+            const svg = document.getElementById('source-svg');
+            const visibleShapes = svg.querySelectorAll('#Layer_4 path, #Layer_4 polygon, #Layer_4 polyline, #Layer_4 ellipse, #Layer_4 line, #Layer_4 rect');
+            
+            FIGURE_PATHS = [];
+
+            visibleShapes.forEach(shape => {
+                if (typeof shape.getTotalLength !== 'function') return;
+                
+                try {
+                    const length = shape.getTotalLength();
+                    if (length <= 0) return;
+
+                    const points = [];
+                    const step = 2; 
+                    for (let i = 0; i <= length; i += step) {
+                        const pt = shape.getPointAtLength(i);
+                        points.push({x: pt.x, y: pt.y});
+                    }
+                    const endPt = shape.getPointAtLength(length);
+                    points.push({x: endPt.x, y: endPt.y});
+
+                    FIGURE_PATHS.push({
+                        type: 'points', 
+                        points: points,
+                        length: length
+                    });
+                } catch(e) {
+                    console.error("Error parsing shape:", e);
+                }
+            });
+        }
+
+        function init() {
+            canvas = document.getElementById("tess");
+            if(canvas) {
+                // Initial resize
+                resizeCanvas();
+                window.addEventListener('resize', resizeCanvas);
+
+                ctx = canvas.getContext("2d");
+                setupControls(); 
+                parseSVG();      
+                resetPainting();
+                animate();
+            }
+        }
+        
+        function resizeCanvas() {
+            const container = document.getElementById('canvas-container');
+            if (canvas && container) {
+                const availW = container.clientWidth;
+                const availH = container.clientHeight;
+                
+                let newW, newH;
+                
+                // Determine dimensions based on ratio that fit within available space
+                if (availW / availH > targetAspectRatio) {
+                    // Container is wider than target ratio, constrain by height
+                    newH = availH;
+                    newW = availH * targetAspectRatio;
+                } else {
+                    // Container is taller than target ratio, constrain by width
+                    newW = availW;
+                    newH = availW / targetAspectRatio;
+                }
+                
+                canvas.width = newW;
+                canvas.height = newH;
+            }
+        }
+
+        function resetPainting() {
+            ctx.fillStyle = '#f4f1ea'; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            initBrushes();
+        }
+
+        function initBrushes() {
+            brushes = [];
+            
+            // STRICT MODE CHECKS
+            
+            // 1. DE KOONING Dominant: >= 95% -> Figurative Brush Only
+            if (weights.DE_KOONING > 0.95) {
+                brushes.push(new FigurativeBrush());
+                
+            // 2. KLINE Dominant: >= 70% -> Reduced Brush Count for White Space
+            } else if (weights.KLINE > 0.70) {
+                 // GESTALT MODE: Only 3 brushes to allow significant negative space
+                 for(let i=0; i<3; i++) {
+                     brushes.push(new Brush());
+                 }
+                 
+            } else {
+                // Standard mode
+                for(let i=0; i<10; i++) { 
+                    brushes.push(new Brush());
+                }
+                if (weights.DE_KOONING > 0.10) {
+                     brushes.push(new FigurativeBrush());
+                }
+            }
+            initialized = true;
+        }
+
+        function getWeightedStyle() {
+            let r = Math.random();
+            let threshold = 0;
+
+            threshold += weights.POLLOCK;
+            if (r < threshold) return STYLES.POLLOCK;
+            threshold += weights.MOTHERWELL;
+            if (r < threshold) return STYLES.MOTHERWELL;
+            threshold += weights.FRANKENTHALER;
+            if (r < threshold) return STYLES.FRANKENTHALER;
+            threshold += weights.DE_KOONING;
+            if (r < threshold) return STYLES.DE_KOONING;
+            
+            return STYLES.KLINE; // Fallback to last one
+        }
+
+        function animate() {
+            if (!isRunning) return;
+
+            let activeGestures = [];
+            try {
+                for (let brush of brushes) {
+                    if (brush && typeof brush.update === 'function') {
+                        brush.update();
+                        if(brush.currentGesture) activeGestures.push(brush.currentGesture);
+                    }
+                }
+            } catch (err) {
+                console.error("Animation Error:", err);
+            }
+            
+            if(Math.random() < 0.05) {
+                const readout = document.getElementById('gesture-readout');
+                if(readout) {
+                    readout.innerText = "ACTIVE GESTURES: " + [...new Set(activeGestures)].join(", ").toUpperCase();
+                }
+            }
+
+            setTimeout(function() {
+                requestAnimationFrame(animate);
+            }, delay);
+        }
+
+        function togglePause() {
+            isRunning = !isRunning;
+            const btn = document.getElementById('btn-pause');
+            if(btn) btn.innerText = isRunning ? "Pause" : "Play";
+            if(isRunning) animate();
+        }
+
+        function increaseDelay() {
+            if (delay >= 100) delay = 100; else delay += 5;
+        }
+
+        function decreaseDelay() {
+            if (delay <= 0) delay = 0; else delay -= 5;
+        }
+
+        /* ****************************** SPECIALIZED BRUSH CLASSES ****************************** */
+
+        class Point {
+            constructor(x, y) { this.x = x; this.y = y; }
+        }
+
+        // --- DE KOONING BRUSH ---
+        class FigurativeBrush {
+            constructor() {
+                this.currentGesture = "Figurative";
+                this.queue = [];
+                this.waitTimer = 0;
+                this.hairCount = 20; 
+                this.hairs = []; 
+                this.basePos = null;
+                this.age = 0; 
+                this.pathIndex = 0;
+                
+                this.errorOffset = {x: 0, y: 0};
+                
+                // SVG Scale
+                const svgSize = 256; 
+                const targetHeight = canvas.height * 0.90; 
+                this.scale = targetHeight / svgSize;
+                
+                // Horizontal Randomization
+                const baseOffsetX = (canvas.width - (svgSize * this.scale)) / 2;
+                const maxShift = canvas.width * 0.25; 
+                const shift = (Math.random() - 0.5) * 2 * maxShift;
+
+                this.offsetX = baseOffsetX + shift;
+                this.offsetY = (canvas.height - targetHeight) / 2; 
+
+                // Hairs
+                for(let i=0; i<this.hairCount; i++) {
+                    this.hairs.push({
+                        offsetX: (Math.random()-0.5) * 15,
+                        offsetY: (Math.random()-0.5) * 15,
+                        colorVar: (Math.random()-0.5) * 10,
+                        isAccent: Math.random() < 0.3
+                    });
+                }
+                
+                // --- BACKGROUND GRID SETUP ---
+                this.activeGridIndices = [];
+                this.staticCreamIndices = []; 
+                this.cols = 9; 
+                this.rows = 6;
+                const totalTiles = this.cols * this.rows;
+                let allIndices = [];
+                for(let i=0; i<totalTiles; i++) allIndices.push(i);
+                
+                // Fisher-Yates Shuffle
+                for (let i = allIndices.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [allIndices[i], allIndices[j]] = [allIndices[j], allIndices[i]];
+                }
+                
+                // Group A: 35% Zig-Zag (Active)
+                const countZigZag = Math.floor(totalTiles * 0.35);
+                this.activeGridIndices = allIndices.slice(0, countZigZag);
+                
+                // Group B: 33% Static Cream
+                const countCream = Math.floor(totalTiles * 0.33);
+                this.staticCreamIndices = allIndices.slice(countZigZag, countZigZag + countCream);
+                
+                // PAINT STATIC TILES NOW
+                this.paintStaticCreamTiles();
+
+                this.planNextPath();
+            }
+
+            // --- Paint Static Cream Tiles (Once) ---
+            paintStaticCreamTiles() {
+                const tileW = canvas.width / this.cols;
+                const tileH = canvas.height / this.rows;
+                
+                ctx.save();
+                ctx.fillStyle = "#fdef8c"; 
+                // Full opacity cream, looks like priming
+                
+                for(let idx of this.staticCreamIndices) {
+                    const c = idx % this.cols;
+                    const r = Math.floor(idx / this.cols);
+                    
+                    const x = c * tileW;
+                    const y = r * tileH;
+                    
+                    // Draw "Ragged" Rect using a noisy path
+                    ctx.beginPath();
+                    // Top edge
+                    ctx.moveTo(x, y);
+                    for(let i=0; i<=tileW; i+=10) ctx.lineTo(x + i, y + (Math.random()-0.5)*5);
+                    // Right edge
+                    for(let i=0; i<=tileH; i+=10) ctx.lineTo(x + tileW + (Math.random()-0.5)*5, y + i);
+                    // Bottom edge
+                    for(let i=tileW; i>=0; i-=10) ctx.lineTo(x + i, y + tileH + (Math.random()-0.5)*5);
+                    // Left edge
+                    for(let i=tileH; i>=0; i-=10) ctx.lineTo(x + (Math.random()-0.5)*5, y + i);
+                    
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                
+                ctx.restore();
+            }
+
+            planNextPath() {
+                if (FIGURE_PATHS.length === 0) return; 
+
+                // 30% chance to repaint a zig-zag tile
+                if (Math.random() < 0.3) {
+                    this.paintBackgroundTile();
+                }
+
+                if (this.pathIndex >= FIGURE_PATHS.length) {
+                    this.waitTimer = 300; 
+                    this.pathIndex = 0; 
+                    return;
+                }
+
+                const pathData = FIGURE_PATHS[this.pathIndex];
+                const points = pathData.points;
+                
+                let style = STYLES.DE_KOONING;
+                let activePalette = style.palettes[style.currentPalette];
+                
+                let c = activePalette[intRand(0, activePalette.length - 1)];
+                let baseColor = { h: c.h, s: c.s, l: c.l };
+
+                this.errorOffset = {x: 0, y: 0}; 
+
+                for (let pt of points) {
+                    this.queue.push({
+                        x: pt.x * this.scale + this.offsetX,
+                        y: pt.y * this.scale + this.offsetY,
+                        color: baseColor,
+                        width: 8,
+                        isLift: false,
+                        isDirty: false 
+                    });
+                }
+                
+                this.queue.push({ isLift: true });
+                this.pathIndex++;
+            }
+
+            paintBackgroundTile() {
+                const tileW = canvas.width / this.cols;
+                const tileH = canvas.height / this.rows;
+                
+                // Only pick from active zig-zag indices
+                const idx = this.activeGridIndices[intRand(0, this.activeGridIndices.length-1)];
+                const c = idx % this.cols;
+                const r = Math.floor(idx / this.cols);
+                
+                const centerX = (c * tileW) + (tileW / 2);
+                const centerY = (r * tileH) + (tileH / 2);
+
+                const patchW = tileW * rand(0.6, 0.9);
+                const patchH = tileH * rand(0.4, 0.7);
+
+                const rotation = Math.random() * (Math.PI / 2); 
+
+                let anchors = [];
+                let steps = intRand(2, 4);
+                
+                let zigWidth = tileW * 1.5; 
+                let startX = -zigWidth / 2;
+                let stepX = zigWidth / steps;
+                let currentX = startX;
+                let yMin = -patchH / 2;
+                let yMax = patchH / 2;
+
+                for(let i=0; i<=steps; i++) {
+                    let xNoise = (Math.random() - 0.5) * (stepX * 0.4);
+                    anchors.push({x: currentX + xNoise, y: yMin + rand(-10,10)});
+                    currentX += stepX * 0.5;
+                    anchors.push({x: currentX + xNoise, y: yMax + rand(-10,10)});
+                    currentX += stepX * 0.5;
+                }
+
+                const rotatedAnchors = anchors.map(p => {
+                    let rx = p.x * Math.cos(rotation) - p.y * Math.sin(rotation);
+                    let ry = p.x * Math.sin(rotation) + p.y * Math.cos(rotation);
+                    return { x: rx + centerX, y: ry + centerY };
+                });
+
+                let style = STYLES.DE_KOONING;
+                let activePalette = style.palettes[style.currentPalette];
+                let palColor = activePalette[intRand(0, activePalette.length - 1)];
+
+                let mixColor = { h: palColor.h, s: palColor.s, l: palColor.l };
+
+                let thickness = rand(15, 25);
+                
+                for(let i=0; i<rotatedAnchors.length-1; i++) {
+                    let p0 = rotatedAnchors[i];
+                    let p1 = rotatedAnchors[i+1];
+                    let cx = (p0.x + p1.x) / 2 + (Math.random()-0.5) * 30; 
+                    let cy = (p0.y + p1.y) / 2 + (Math.random()-0.5) * 30;
+                    
+                    let segSteps = 10;
+                    for(let t=0; t<=1; t+=1/segSteps) {
+                        let invT = 1 - t;
+                        let qx = invT*invT*p0.x + 2*invT*t*cx + t*t*p1.x;
+                        let qy = invT*invT*p0.y + 2*invT*t*cy + t*t*p1.y;
+                        
+                        this.queue.push({
+                            x: qx,
+                            y: qy,
+                            color: mixColor,
+                            width: thickness * rand(0.75, 1.25),
+                            isLift: false,
+                            isDirty: true 
+                        });
+                    }
+                }
+                
+                this.queue.push({ isLift: true });
+            }
+
+            update() {
+                this.age++; 
+
+                if (this.waitTimer > 0) {
+                    this.waitTimer--;
+                    if (this.waitTimer <= 0) {
+                        for(let h of this.hairs) {
+                             h.offsetX = (Math.random()-0.5) * 15;
+                             h.offsetY = (Math.random()-0.5) * 15;
+                             h.colorVar = (Math.random()-0.5) * 10;
+                        }
+                        this.planNextPath(); 
+                    }
+                    return;
+                }
+
+                if (this.queue.length > 0) {
+                    let cmd = this.queue.shift();
+                    
+                    if (cmd.isLift) {
+                        this.basePos = null;
+                        this.errorOffset = {x:0, y:0}; 
+                        return;
+                    }
+
+                    if(Math.random() < 0.03) {
+                        this.errorOffset.x += (Math.random() - 0.5) * 40;
+                        this.errorOffset.y += (Math.random() - 0.5) * 40;
+                    }
+                    this.errorOffset.x *= 0.9;
+                    this.errorOffset.y *= 0.9;
+
+                    let drawX = cmd.x + this.errorOffset.x;
+                    let drawY = cmd.y + this.errorOffset.y;
+
+                    if (this.basePos) {
+                        let pressure = 1.0 + Math.sin(this.age * 0.1) * 0.2;
+                        let errorMag = Math.abs(this.errorOffset.x) + Math.abs(this.errorOffset.y);
+                        pressure += (errorMag * 0.05);
+
+                        for(let hair of this.hairs) {
+                            ctx.beginPath();
+                            ctx.moveTo(this.basePos.x + hair.offsetX * pressure, this.basePos.y + hair.offsetY * pressure);
+                            ctx.lineTo(drawX + hair.offsetX * pressure, drawY + hair.offsetY * pressure);
+                            ctx.lineCap = 'round';
+                            
+                            let w, h, s, l, a;
+
+                            if (cmd.isDirty) {
+                                if (hair.isAccent) {
+                                    w = 1.0 * pressure; 
+                                    h = 0; s = 0; l = 5; 
+                                    a = 0.8; 
+                                } else {
+                                    w = (cmd.width/6) * (Math.random() * 2 + 1) * pressure;
+                                    h = cmd.color.h;
+                                    s = cmd.color.s;
+                                    l = cmd.color.l;
+                                    a = 0.66; 
+                                }
+                            } else {
+                                w = (cmd.width/8) * (Math.random() * 2 + 1) * pressure;
+                                h = cmd.color.h + hair.colorVar;
+                                s = cmd.color.s;
+                                l = cmd.color.l;
+                                a = 0.6;
+                            }
+                            
+                            ctx.lineWidth = w;
+                            ctx.strokeStyle = `hsla(${h}, ${s}%, ${l}%, ${a})`; 
+                            ctx.stroke();
+                        }
+                    }
+                    this.basePos = {x: drawX, y: drawY};
+                    
+                } else {
+                    this.planNextPath();
+                }
+            }
+        }
+
+        // --- STANDARD ABSTRACT BRUSH (Pollock/Motherwell/Frankenthaler/Kline) ---
+        class Brush {
+            constructor() {
+                this.bristles = [];
+                this.style = null; 
+                this.pos = new Point(rand(0, 1600), rand(0, 900));
+                this.history = []; 
+                this.velocity = new Point(0,0);
+                this.angularVelocity = 0; 
+                this.age = 0;
+                this.lifeSpan = 0;
+                this.waitTimer = 0; 
+                this.pressure = 0;      
+                this.paintLevel = 1.0; 
+                this.currentThickness = 5; 
+                this.direction = 0; 
+                this.isLightStroke = false; // Track if we are painting white
+
+                this.arm = {
+                    shoulderPos: new Point(0,0),
+                    shoulderVel: new Point(0,0),
+                    angles: [0, 0, 0],
+                    speeds: [0, 0, 0],
+                    lengths: [0, 0, 0]
+                };
+
+                for (let i = 0; i < bristlesPerBrush; i++) {
+                    let angle = Math.random() * Math.PI * 2;
+                    let radius = Math.random() * 15; 
+                    this.bristles.push(new Bristle(angle, radius, intRand(1, 4)));
+                }
+
+                this.startNewStroke();
+            }
+
+            startNewStroke() {
+                this.age = 0;
+                this.paintLevel = 1.0;
+                this.history = [];
+                this.currentThickness = 5;
+                this.angularVelocity = 0;
+                this.waitTimer = 0;
+                this.isLightStroke = false;
+
+                this.style = getWeightedStyle();
+                
+                this.currentGesture = this.style.gestures[intRand(0, this.style.gestures.length - 1)];
+                if (this.currentGesture === 'figurative') this.currentGesture = 'bold'; 
+
+                // KLINE SPECIAL LOGIC: 
+                // 1. Wait timer
+                // 2. Figure-Ground Injection (White/Gray strokes)
+                if (this.style.name === "Kline") {
+                    if (Math.random() < 0.6) {
+                        this.waitTimer = intRand(50, 200);
+                        return;
+                    }
+                    
+                    // NEW: 35% chance to paint with White/Light Gray to create negative space/figure-ground balance
+                    if (Math.random() < 0.35) {
+                        this.isLightStroke = true;
+                        // Force structural gesture for these cutting strokes
+                        if (this.currentGesture !== "structural") this.currentGesture = "structural";
+                    }
+                }
+
+                let activePalette = this.style.palettes[this.style.currentPalette];
+                let c = activePalette[intRand(0, activePalette.length - 1)];
+                
+                // Override Color if Light Stroke is active
+                if (this.isLightStroke) {
+                    let type = Math.random();
+                    if (type < 0.5) {
+                        // Cream/Off-White (Canvas color match-ish)
+                        c = { h: 40, s: 10, l: 94 }; 
+                    } else if (type < 0.8) {
+                         // Light Gray
+                         c = { h: 0, s: 0, l: 85 };
+                    } else {
+                         // Stark White
+                         c = { h: 0, s: 0, l: 98 };
+                    }
+                    // Make white strokes broader to "block out" areas
+                    this.currentThickness = rand(40, 80); 
+                }
+                
+                this.currentColor = c;
+                
+                for(let b of this.bristles) {
+                    let hVar, sVar, lVar;
+                    if (this.isLightStroke) {
+                        // DIRTY BRUSH LOGIC: More variance for white strokes to show "black" mix
+                        hVar = c.h + intRand(-10, 10);
+                        sVar = c.s;
+                        // Occasional dark bristle in white paint
+                        if(Math.random() < 0.15) {
+                             lVar = intRand(20, 60); // Dark gray bristle
+                        } else {
+                             lVar = c.l + intRand(-5, 0);
+                        }
+                    } else {
+                        hVar = c.h + intRand(-5, 5);
+                        sVar = c.s + intRand(-5, 5);
+                        lVar = c.l + intRand(-5, 5);
+                    }
+                    
+                    b.colorString = `hsla(${hVar}, ${sVar}%, ${lVar}%,`;
+                    b.reset(this.pos.x, this.pos.y);
+                }
+
+                this.pos.x = rand(0, canvas.width);
+                this.pos.y = rand(0, canvas.height);
+                this.history.push(new Point(this.pos.x, this.pos.y));
+                this.history.push(new Point(this.pos.x, this.pos.y));
+
+                let angle = rand(0, Math.PI * 2);
+                let speed = 0;
+
+                if (this.currentGesture === "drip") {
+                    this.lifeSpan = intRand(200, 800); 
+                    this.arm.shoulderPos.x = this.pos.x;
+                    this.arm.shoulderPos.y = this.pos.y;
+                    let moveAngle = rand(0, Math.PI*2);
+                    let moveSpeed = rand(2, 6);
+                    this.arm.shoulderVel.x = Math.cos(moveAngle) * moveSpeed;
+                    this.arm.shoulderVel.y = Math.sin(moveAngle) * moveSpeed;
+                    this.arm.lengths[0] = rand(60, 120);
+                    this.arm.angles[0] = rand(0, Math.PI*2);
+                    this.arm.speeds[0] = rand(-0.05, 0.05);
+                    this.arm.lengths[1] = rand(40, 80);
+                    this.arm.angles[1] = rand(0, Math.PI*2);
+                    this.arm.speeds[1] = rand(-0.1, 0.1);
+                    this.arm.lengths[2] = rand(10, 30);
+                    this.arm.angles[2] = rand(0, Math.PI*2);
+                    this.arm.speeds[2] = rand(-0.3, 0.3);
+                }
+                else if (this.currentGesture === "soak") {
+                    this.lifeSpan = intRand(300, 600);
+                    this.direction = intRand(0, 3); 
+                    this.currentThickness = rand(60, 150); 
+                } 
+                else if (this.currentGesture === "tower") {
+                    this.lifeSpan = intRand(100, 300);
+                    this.pos.x = rand(0, canvas.width);
+                    this.pos.y = rand(0, canvas.height * 0.3); 
+                    this.velocity.x = rand(-0.5, 0.5); 
+                    this.velocity.y = rand(5, 12); 
+                    this.currentThickness = rand(50, 120); 
+                }
+                else if (this.currentGesture === "oval") {
+                    this.lifeSpan = intRand(100, 200);
+                    this.velocity.x = rand(-1, 1);
+                    this.velocity.y = rand(-1, 1);
+                    this.currentThickness = rand(40, 90);
+                }
+                else if (this.currentGesture === "bold") {
+                    this.lifeSpan = intRand(30, 400); 
+                    speed = rand(5, 10);
+                    this.velocity.x = Math.cos(angle) * speed;
+                    this.velocity.y = Math.sin(angle) * speed;
+                }
+                else if (this.currentGesture === "structural") {
+                    // Kline's gesture: Broad, Curvilinear, Gestural
+                    this.lifeSpan = intRand(80, 250);
+                    speed = rand(10, 18);
+                    
+                    // Initial velocity
+                    this.velocity.x = Math.cos(angle) * speed;
+                    this.velocity.y = Math.sin(angle) * speed;
+                    
+                    // Add angular velocity for broad curves (curvilinear)
+                    // Small value = large arc. Large value = tight spiral.
+                    this.angularVelocity = (Math.random() - 0.5) * 0.15; 
+                }
+                else if (this.currentGesture === "smear") {
+                    this.lifeSpan = intRand(100, 300);
+                    speed = rand(2, 6); 
+                    this.velocity.x = Math.cos(angle) * speed;
+                    this.velocity.y = Math.sin(angle) * speed;
+                }
+                else if (this.currentGesture === "fling") {
+                    this.lifeSpan = intRand(30, 80); 
+                    speed = rand(15, 35); 
+                    this.performFling(this.pos.x, this.pos.y, speed, angle);
+                    this.velocity.x = 0;
+                    this.velocity.y = 0;
+                    return; 
+                }
+                
+                for (let b of this.bristles) {
+                    b.reset(this.pos.x, this.pos.y);
+                }
+            }
+            
+            performFling(x, y, speed, angle) {
+                let drops = intRand(15, 50);
+                for(let i=0; i<drops; i++) {
+                    let spread = (Math.random() - 0.5) * 1.5; 
+                    let dropSpeed = speed * rand(0.5, 2.0); 
+                    let travelDist = rand(10, dropSpeed * 15); 
+                    let dropSize = rand(1, 8);
+                    let fx = x + Math.cos(angle + spread) * travelDist;
+                    let fy = y + Math.sin(angle + spread) * travelDist;
+                    
+                    let c = this.currentColor;
+                    let h = c.h + rand(-10, 10);
+                    // V15 Frankenthaler Fling Opacity: 0.75
+                    let alpha = (this.style.name === "Frankenthaler") ? 0.75 : 0.9;
+                    let color = `hsla(${h}, ${c.s}%, ${c.l}%, ${alpha})`;
+
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    let stretch = 1.0;
+                    if (dropSpeed > 15) stretch = 1.0 + Math.pow((dropSpeed - 15) / 10, 1.5); 
+                    if(stretch > 6) stretch = 6;
+                    ctx.ellipse(fx, fy, dropSize * stretch, dropSize * 0.6, angle + spread, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            update() {
+                // Wait/Sleep state for KLINE gestalt balance
+                if (this.waitTimer > 0) {
+                    this.waitTimer--;
+                    if (this.waitTimer <= 0) {
+                        this.startNewStroke();
+                    }
+                    return;
+                }
+
+                if (this.currentGesture === "fling") {
+                    this.age++;
+                    if (this.age > this.lifeSpan) this.startNewStroke();
+                    return;
+                }
+
+                if (this.paintLevel <= 0) {
+                    this.startNewStroke();
+                    return;
+                }
+
+                this.age++;
+                this.history.push(new Point(this.pos.x, this.pos.y));
+                if (this.history.length > 4) this.history.shift();
+
+                // *** SOAK GESTURE (Frankenthaler) ***
+                if (this.currentGesture === "soak") {
+                    let speed = 0.8;
+                    if(this.direction === 0) this.pos.x += speed;      
+                    if(this.direction === 1) this.pos.y += speed;      
+                    if(this.direction === 2) this.pos.x -= speed;      
+                    if(this.direction === 3) this.pos.y -= speed;      
+
+                    if (Math.random() < 0.02) {
+                        const turn = Math.random() > 0.5 ? 1 : 3;
+                        this.direction = (this.direction + turn) % 4;
+                    }
+
+                    if (this.pos.x < -this.currentThickness) this.pos.x = canvas.width + this.currentThickness;
+                    if (this.pos.x > canvas.width + this.currentThickness) this.pos.x = -this.currentThickness;
+                    if (this.pos.y < -this.currentThickness) this.pos.y = canvas.height + this.currentThickness;
+                    if (this.pos.y > canvas.height + this.currentThickness) this.pos.y = -this.currentThickness;
+
+                    // V15 Frankenthaler Blotch: Opacity 0.75
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'source-over';
+                    let c = this.currentColor;
+                    // Lower step opacity allows accumulation to look like 0.75
+                    ctx.fillStyle = `hsla(${c.h}, ${c.s}%, ${c.l}%, 0.05)`; 
+                    
+                    ctx.fillRect(
+                        this.pos.x - this.currentThickness/2,
+                        this.pos.y - this.currentThickness/2,
+                        this.currentThickness,
+                        this.currentThickness
+                    );
+                    ctx.restore();
+                    
+                    if (this.age > this.lifeSpan) this.startNewStroke();
+                    return;
+                }
+
+                if (this.currentGesture === "drip") {
+                    this.arm.shoulderPos.x += this.arm.shoulderVel.x;
+                    this.arm.shoulderPos.y += this.arm.shoulderVel.y;
+                    if(this.arm.shoulderPos.x < -100 || this.arm.shoulderPos.x > canvas.width + 100) this.arm.shoulderVel.x *= -1;
+                    if(this.arm.shoulderPos.y < -100 || this.arm.shoulderPos.y > canvas.height + 100) this.arm.shoulderVel.y *= -1;
+                    this.arm.angles[0] += this.arm.speeds[0];
+                    this.arm.angles[1] += this.arm.speeds[1];
+                    this.arm.angles[2] += this.arm.speeds[2];
+                    
+                    let x = this.arm.shoulderPos.x;
+                    let y = this.arm.shoulderPos.y;
+                    x += Math.cos(this.arm.angles[0]) * this.arm.lengths[0];
+                    y += Math.sin(this.arm.angles[0]) * this.arm.lengths[0];
+                    x += Math.cos(this.arm.angles[1]) * this.arm.lengths[1];
+                    y += Math.sin(this.arm.angles[1]) * this.arm.lengths[1];
+                    x += Math.cos(this.arm.angles[2]) * this.arm.lengths[2];
+                    y += Math.sin(this.arm.angles[2]) * this.arm.lengths[2];
+                    
+                    this.pos.x = x;
+                    this.pos.y = y;
+                    
+                    if (this.history.length > 0) {
+                        let prev = this.history[this.history.length-1];
+                        this.velocity.x = this.pos.x - prev.x;
+                        this.velocity.y = this.pos.y - prev.y;
+                    }
+                }
+                else if (this.currentGesture === "tower") {
+                    this.velocity.x *= 0.9; 
+                    this.pos.x += this.velocity.x;
+                    this.pos.y += this.velocity.y;
+                    this.checkBounds();
+                }
+                else if (this.currentGesture === "oval") {
+                    this.velocity.x += rand(-1, 1);
+                    this.velocity.y += rand(-1, 1);
+                    this.velocity.x *= 0.95;
+                    this.velocity.y *= 0.95;
+                    this.pos.x += this.velocity.x;
+                    this.pos.y += this.velocity.y;
+                    this.checkBounds();
+                }
+                else if (this.currentGesture === "bold") {
+                    this.velocity.x *= 0.92; 
+                    this.velocity.y *= 0.92;
+                    this.pressure = 1.0;
+                    if (this.age > this.lifeSpan * 0.7) this.pressure += rand(0, 0.5); 
+                    this.pos.x += this.velocity.x;
+                    this.pos.y += this.velocity.y;
+                    this.checkBounds();
+                }
+                else if (this.currentGesture === "structural") {
+                    // Update rotation (curvilinear motion)
+                    let currentAngle = Math.atan2(this.velocity.y, this.velocity.x);
+                    currentAngle += this.angularVelocity;
+                    let speed = Math.sqrt(this.velocity.x * this.velocity.x + this.velocity.y * this.velocity.y);
+                    
+                    // Slightly dampen speed
+                    speed *= 0.98;
+
+                    this.velocity.x = Math.cos(currentAngle) * speed;
+                    this.velocity.y = Math.sin(currentAngle) * speed;
+                    
+                    this.pressure = 1.5; // Heavier stroke
+                    
+                    this.pos.x += this.velocity.x;
+                    this.pos.y += this.velocity.y;
+                    this.checkBounds();
+                }
+                else if (this.currentGesture === "smear") {
+                    this.velocity.x += rand(-2, 2);
+                    this.velocity.y += rand(-2, 2);
+                    this.velocity.x *= 0.90;
+                    this.velocity.y *= 0.90;
+                    this.pressure = 0.5 + Math.sin(this.age * 0.2) * 0.5; 
+                    this.pos.x += this.velocity.x;
+                    this.pos.y += this.velocity.y;
+                    this.checkBounds();
+                }
+
+                if (this.currentGesture === "drip") {
+                    let speed = Math.sqrt(this.velocity.x*this.velocity.x + this.velocity.y*this.velocity.y);
+                    let targetThickness = Math.max(2, Math.min(25, 40 / (speed + 0.5)));
+                    let progress = this.age / this.lifeSpan;
+                    let noise = 0;
+                    if (progress > 0.7) noise = (Math.random() - 0.5) * (progress - 0.7) * 20; 
+                    targetThickness += noise;
+                    if (targetThickness < 1) targetThickness = 1;
+                    this.currentThickness = this.currentThickness * 0.8 + targetThickness * 0.2;
+
+                    if (this.history.length >= 3) {
+                        let pp = this.history[this.history.length - 3];
+                        let pc = this.history[this.history.length - 2];
+                        let pn = this.history[this.history.length - 1]; 
+                        let startX = (pp.x + pc.x) / 2;
+                        let startY = (pp.y + pc.y) / 2;
+                        let endX = (pc.x + pn.x) / 2;
+                        let endY = (pc.y + pn.y) / 2;
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(startX, startY);
+                        ctx.quadraticCurveTo(pc.x, pc.y, endX, endY);
+                        ctx.lineCap = 'round';
+                        ctx.lineJoin = 'round';
+                        ctx.lineWidth = this.currentThickness;
+                        let c = this.currentColor;
+                        // V15 Drip Opacity: 0.75 for Frankenthaler
+                        let alpha = (this.style.name === "Frankenthaler") ? 0.75 : 0.9;
+                        ctx.strokeStyle = `hsla(${c.h}, ${c.s}%, ${c.l}%, ${alpha})`;
+                        ctx.stroke();
+
+                        if (this.currentThickness > 4) {
+                            ctx.beginPath();
+                            ctx.moveTo(startX - (this.currentThickness*0.2), startY - (this.currentThickness*0.2));
+                            ctx.quadraticCurveTo(pc.x - (this.currentThickness*0.2), pc.y - (this.currentThickness*0.2), endX - (this.currentThickness*0.2), endY - (this.currentThickness*0.2));
+                            ctx.lineWidth = this.currentThickness * 0.2; 
+                            ctx.strokeStyle = `hsla(${c.h}, ${c.s}%, 90%, 0.5)`; 
+                            ctx.stroke();
+                        }
+                    }
+                } else {
+                    let spreadFactor = 1;
+                    if (this.currentGesture === "bold") spreadFactor = 1.5 + (this.pressure * 1.5);
+                    if (this.currentGesture === "structural") spreadFactor = 1.3 + (this.pressure * 0.5);
+                    if (this.currentGesture === "smear") spreadFactor = 1.0 + (this.pressure * 2);
+                    if (this.currentGesture === "tower") spreadFactor = 1.0; 
+                    if (this.currentGesture === "oval") spreadFactor = 1.2;
+
+                    for (let b of this.bristles) {
+                        let alpha = this.paintLevel;
+                        let overrideColor = null;
+                        
+                        let widthMod = 1.0;
+                        if (this.currentGesture === "tower") widthMod = 2.0; 
+                        // Update: If painting light stroke, make it even broader to "build up areas"
+                        if (this.currentGesture === "structural") {
+                            widthMod = this.isLightStroke ? 2.5 : 1.8; 
+                        }
+
+                        b.width = intRand(1,4) * widthMod; 
+                        b.moveAndDraw(this.pos.x, this.pos.y, spreadFactor, alpha, this.velocity, overrideColor);
+                    }
+                }
+
+                if (this.age > this.lifeSpan) this.startNewStroke();
+            }
+
+            checkBounds() {
+                if (this.pos.x < 0) { this.pos.x = 0; this.velocity.x *= -1; }
+                if (this.pos.x > canvas.width) { this.pos.x = canvas.width; this.velocity.x *= -1; }
+                if (this.pos.y < 0) { this.pos.y = 0; this.velocity.y *= -1; }
+                if (this.pos.y > canvas.height) { this.pos.y = canvas.height; this.velocity.y *= -1; }
+            }
+        }
+
+        class Bristle {
+            constructor(angleOffset, radiusOffset, width) {
+                this.angleOffset = angleOffset;     
+                this.radiusOffset = radiusOffset;   
+                this.colorString = "hsla(0,0%,0%,1)"; 
+                this.width = width;
+                this.x = 0; this.y = 0; this.prevX = 0; this.prevY = 0;
+            }
+
+            reset(x, y) {
+                this.x = x + Math.cos(this.angleOffset) * this.radiusOffset;
+                this.y = y + Math.sin(this.angleOffset) * this.radiusOffset;
+                this.prevX = this.x; this.prevY = this.y;
+            }
+
+            moveAndDraw(centerX, centerY, spread, alpha, velocity, colorOverride) {
+                this.prevX = this.x; this.prevY = this.y;
+                let targetX = centerX + (Math.cos(this.angleOffset) * this.radiusOffset * spread);
+                let targetY = centerY + (Math.sin(this.angleOffset) * this.radiusOffset * spread);
+                
+                this.x = interp(0.3, this.x, targetX);
+                this.y = interp(0.3, this.y, targetY);
+
+                if (Math.abs(this.x - this.prevX) > 50 || Math.abs(this.y - this.prevY) > 50) {
+                    this.prevX = this.x; this.prevY = this.y; return;
+                }
+
+                ctx.beginPath();
+                ctx.moveTo(this.prevX, this.prevY);
+                ctx.lineTo(this.x, this.y);
+                ctx.lineCap = 'round';
+                ctx.lineWidth = this.width * (spread * 0.6); 
+                let strokeStr = colorOverride ? (this.colorString + alpha + ")") : (this.colorString + alpha + ")");
+                ctx.strokeStyle = strokeStr;
+                ctx.stroke();
+            }
+        }
+
+        function cubicBezier(p0, p1, p2, p3, t) {
+            let oneMinusT = 1 - t;
+            let a = oneMinusT * oneMinusT * oneMinusT;
+            let b = 3 * oneMinusT * oneMinusT * t;
+            let c = 3 * oneMinusT * t * t;
+            let d = t * t * t;
+            return {
+                x: a * p0.x + b * p1.x + c * p2.x + d * p3.x,
+                y: a * p0.y + b * p1.y + c * p2.y + d * p3.y
+            };
+        }
+
+        function rand(a, b) { return (a + (b - a) * Math.random()); }
+        function intRand(a, b) { return (Math.floor(rand(a, b + 1))); }
+        function interp(p, a, b) { return (a + p * (b - a)); }
+
+    </script>
+</body>
+</html>
